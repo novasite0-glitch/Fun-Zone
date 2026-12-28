@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guess the Number</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f5f3ff;
+      color: #4c1d95;
+      text-align: center;
+      padding: 32px 16px;
+    }
+    input, button {
+      padding: 12px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #c4b5fd;
+    }
+    input { width: 120px; }
+    button { background: #7c3aed; color: #fff; border: 0; }
+    #message { font-size: 1.3rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Guess the Number</h1>
+  <p>I'm thinking of a number from 1 to 100.</p>
+  <form id="form">
+    <input type="number" id="guess" min="1" max="100" aria-label="Your guess" required>
+    <button>Guess</button>
+  </form>
+  <p id="message" aria-live="polite"></p>
+
+  <script>
+    const message = document.getElementById("message");
+    let secret = Math.floor(Math.random() * 100) + 1;
+    let tries = 0;
+
+    document.getElementById("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const guess = Number(document.getElementById("guess").value);
+      tries++;
+      if (guess === secret) {
+        message.textContent = "Correct! Tries: " + tries + ". New number picked.";
+        secret = Math.floor(Math.random() * 100) + 1;
+        tries = 0;
+      } else {
+        message.textContent = guess < secret ? "Too low" : "Too high";
+      }
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>
