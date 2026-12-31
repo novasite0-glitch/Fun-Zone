@@ -3,84 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Guess the Number</title></title>
+  <title>Fun Zone</title>
   <style>
     body {
       font-family: system-ui, sans-serif;
       background: #f5f3ff;
       color: #4c1d95;
       text-align: center;
-      padding: 32px 16px;
+      max-width: 360px;
+      margin: 0 auto;
+      padding: 48px 16px;
     }
-    input, button {
-      padding: 12px;
-      font-size: 1rem;
-      border-radius: 8px;
-      border: 1px solid #c4b5fd;
+    a {
+      display: block;
+      margin: 16px 0;
+      padding: 24px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      text-decoration: none;
+      background: #7c3aed;
+      color: #fff;
+      border-radius: 12px;
     }
-    input { width: 120px; }
-    button { background: #7c3aed; color: #fff; border: 0; }
-    #message { font-size: 1.3rem; font-weight: bold; }
-    #restart { margin-top: 16px; }
   </style>
 </head>
 <body>
-  <h1>Guess the Number</h1>
-  <p>I'm thinking of a number from 1 to 100.</p>
-  <form id="form">
-    <input type="number" id="guess" min="1" max="100" aria-label="Your guess" required>
-    <button>Guess</button>
-  </form>
-  <p id="message" aria-live="polite"></p>
-  <p>Tries: <span id="tries">0</span> | Best: <span id="best">-</span></p>
-  <p>Your guesses: <span id="history">-</span></p>
-  <button type="button" id="restart">New Game</button>
-
-  <script>
-    const $ = (id) => document.getElementById(id);
-    let secret, guesses;
-    let best = null;
-    try { best = Number(localStorage.getItem("best")) || null; } catch (e) {}
-
-    function show() {
-      $("tries").textContent = guesses.length;
-      $("history").textContent = guesses.join(", ") || "-";
-      $("best").textContent = best ?? "-";
-    }
-
-    function newGame() {
-      secret = Math.floor(Math.random() * 100) + 1;
-      guesses = [];
-      $("message").textContent = "";
-      $("form").reset();
-      show();
-    }
-
-    $("form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const guess = Number($("guess").value);
-      if (guesses.includes(secret)) newGame();
-      guesses.push(guess);
-      if (guess === secret) {
-        $("message").textContent = "🎉 Correct! Tries: " + guesses.length;
-        if (best === null || guesses.length < best) {
-          best = guesses.length;
-          try { localStorage.setItem("best", best); } catch (e) {}
-        }
-      } else {
-        const far = Math.abs(guess - secret) > 10;
-        if (guess < secret) {
-          $("message").textContent = far ? "Too low" : "Low";
-        } else {
-          $("message").textContent = far ? "Too high" : "High";
-        }
-      }
-      show();
-      e.target.reset();
-    });
-
-    $("restart").addEventListener("click", newGame);
-    newGame();
-  </script>
+  <h1>Fun Zone</h1>
+  <a href="guess.html">🔢 Guess the Number</a>
+  <a href="memory.html">🃏 Memory Flip</a>
 </body>
 </html>
