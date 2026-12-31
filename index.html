@@ -21,6 +21,7 @@
     input { width: 120px; }
     button { background: #7c3aed; color: #fff; border: 0; }
     #message { font-size: 1.3rem; font-weight: bold; }
+    #restart { margin-top: 16px; }
   </style>
 </head>
 <body>
@@ -31,25 +32,55 @@
     <button>Guess</button>
   </form>
   <p id="message" aria-live="polite"></p>
+  <p>Tries: <span id="tries">0</span> | Best: <span id="best">-</span></p>
+  <p>Your guesses: <span id="history">-</span></p>
+  <button type="button" id="restart">New Game</button>
 
   <script>
-    const message = document.getElementById("message");
-    let secret = Math.floor(Math.random() * 100) + 1;
-    let tries = 0;
+    const $ = (id) => document.getElementById(id);
+    let secret, guesses;
+    let best = null;
+    try { best = Number(localStorage.getItem("best")) || null; } catch (e) {}
 
-    document.getElementById("form").addEventListener("submit", (e) => {
+    function show() {
+      $("tries").textContent = guesses.length;
+      $("history").textContent = guesses.join(", ") || "-";
+      $("best").textContent = best ?? "-";
+    }
+
+    function newGame() {
+      secret = Math.floor(Math.random() * 100) + 1;
+      guesses = [];
+      $("message").textContent = "";
+      $("form").reset();
+      show();
+    }
+
+    $("form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const guess = Number(document.getElementById("guess").value);
-      tries++;
+      const guess = Number($("guess").value);
+      if (guesses.includes(secret)) newGame();
+      guesses.push(guess);
       if (guess === secret) {
-        message.textContent = "Correct! Tries: " + tries + ". New number picked.";
-        secret = Math.floor(Math.random() * 100) + 1;
-        tries = 0;
+        $("message").textContent = "🎉 Correct! Tries: " + guesses.length;
+        if (best === null || guesses.length < best) {
+          best = guesses.length;
+          try { localStorage.setItem("best", best); } catch (e) {}
+        }
       } else {
-        message.textContent = guess < secret ? "Too low" : "Too high";
+        const far = Math.abs(guess - secret) > 10;
+        if (guess < secret) {
+          $("message").textContent = far ? "Too low" : "Low";
+        } else {
+          $("message").textContent = far ? "Too high" : "High";
+        }
       }
+      show();
       e.target.reset();
     });
+
+    $("restart").addEventListener("click", newGame);
+    newGame();
   </script>
 </body>
 </html>
