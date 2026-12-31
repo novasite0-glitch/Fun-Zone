@@ -12,24 +12,188 @@
       text-align: center;
       max-width: 360px;
       margin: 0 auto;
-      padding: 48px 16px;
+      padding: 24px 16px;
     }
-    a {
+    button, input {
+      padding: 12px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 0;
+    }
+    button { background: #7c3aed; color: #fff; }
+    input { width: 120px; border: 1px solid #c4b5fd; }
+    .big {
       display: block;
+      width: 100%;
       margin: 16px 0;
       padding: 24px;
       font-size: 1.3rem;
       font-weight: bold;
-      text-decoration: none;
-      background: #7c3aed;
-      color: #fff;
-      border-radius: 12px;
     }
+    .message { font-size: 1.3rem; font-weight: bold; min-height: 1.5em; }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .card { aspect-ratio: 1; padding: 0; font-size: 2rem; }
+    .card.open { background: #fff; }
+    .card.matched { background: #bbf7d0; }
   </style>
 </head>
 <body>
-  <h1>Fun Zone</h1>
-  <a href="guess.html">🔢 Guess the Number</a>
-  <a href="memory.html">🃏 Memory Flip</a>
+
+  <!-- Home page -->
+  <section id="home">
+    <h1>Fun Zone</h1>
+    <button type="button" class="big" data-page="guessPage">🔢 Guess the Number</button>
+    <button type="button" class="big" data-page="memoryPage">🃏 Memory Flip</button>
+  </section>
+
+  <!-- Game 1 -->
+  <section id="guessPage" hidden>
+    <button type="button" data-page="home">← Fun Zone</button>
+    <h1>Guess the Number</h1>
+    <p>I'm thinking of a number from 1 to 100.</p>
+    <form id="form">
+      <input type="number" id="guess" min="1" max="100" aria-label="Your guess" required>
+      <button>Guess</button>
+    </form>
+    <p id="guessMessage" class="message" aria-live="polite"></p>
+    <p>Tries: <span id="tries">0</span> | Best: <span id="best">-</span></p>
+    <p>Your guesses: <span id="history">-</span></p>
+    <button type="button" id="guessRestart">New Game</button>
+  </section>
+
+  <!-- Game 2 -->
+  <section id="memoryPage" hidden>
+    <button type="button" data-page="home">← Fun Zone</button>
+    <h1>Memory Flip</h1>
+    <p>Moves: <span id="moves">0</span></p>
+    <div id="board"></div>
+    <p id="memoryMessage" class="message" aria-live="polite"></p>
+    <button type="button" id="memoryRestart">New Game</button>
+  </section>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // Page switching
+    document.querySelectorAll("[data-page]").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("section").forEach((s) => {
+          s.hidden = s.id !== button.dataset.page;
+        });
+      });
+    });
+
+    // Game 1: Guess the Number
+    let secret, guesses;
+    let best = null;
+    try { best = Number(localStorage.getItem("best")) || null; } catch (e) {}
+
+    function showGuess() {
+      $("tries").textContent = guesses.length;
+      $("history").textContent = guesses.join(", ") || "-";
+      $("best").textContent = best ?? "-";
+    }
+
+    function newGuessGame() {
+      secret = Math.floor(Math.random() * 100) + 1;
+      guesses = [];
+      $("guessMessage").textContent = "";
+      $("form").reset();
+      showGuess();
+    }
+
+    $("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const guess = Number($("guess").value);
+      if (guesses.includes(secret)) newGuessGame();
+      guesses.push(guess);
+      if (guess === secret) {
+        $("guessMessage").textContent = "🎉 Correct! Tries: " + guesses.length;
+        if (best === null || guesses.length < best) {
+          best = guesses.length;
+          try { localStorage.setItem("best", best); } catch (e) {}
+        }
+      } else {
+        const far = Math.abs(guess - secret) > 10;
+        if (guess < secret) {
+          $("guessMessage").textContent = far ? "Too low" : "Low";
+        } else {
+          $("guessMessage").textContent = far ? "Too high" : "High";
+        }
+      }
+      showGuess();
+      e.target.reset();
+    });
+
+    $("guessRestart").addEventListener("click", newGuessGame);
+
+    // Game 2: Memory Flip
+    const icons = ["🍎", "🍌", "🍇", "🍉", "🐶", "🐱", "⚽", "🚗"];
+    let open = [], moves = 0, matched = 0, timer = null;
+
+    function newMemoryGame() {
+      clearTimeout(timer);
+      open = [];
+      moves = 0;
+      matched = 0;
+      $("moves").textContent = 0;
+      $("memoryMessage").textContent = "";
+      $("board").innerHTML = "";
+
+      const deck = [...icons, ...icons];
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+
+      deck.forEach((icon) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "card";
+        card.textContent = "?";
+        card.dataset.icon = icon;
+        card.addEventListener("click", () => flip(card));
+        $("board").appendChild(card);
+      });
+    }
+
+    function flip(card) {
+      if (open.length === 2 || card.classList.contains("open")) return;
+      card.classList.add("open");
+      card.textContent = card.dataset.icon;
+      open.push(card);
+      if (open.length < 2) return;
+
+      $("moves").textContent = ++moves;
+      const [a, b] = open;
+      if (a.dataset.icon === b.dataset.icon) {
+        a.classList.add("matched");
+        b.classList.add("matched");
+        open = [];
+        matched++;
+        if (matched === icons.length) {
+          $("memoryMessage").textContent = "🎉 You won in " + moves + " moves!";
+        }
+      } else {
+        timer = setTimeout(() => {
+          open.forEach((c) => {
+            c.classList.remove("open");
+            c.textContent = "?";
+          });
+          open = [];
+        }, 800);
+      }
+    }
+
+    $("memoryRestart").addEventListener("click", newMemoryGame);
+
+    newGuessGame();
+    newMemoryGame();
+  </script>
 </body>
 </html>
